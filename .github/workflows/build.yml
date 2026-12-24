@@ -59,13 +59,28 @@ jobs:
         with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
       - run: flutter pub get
       - run: flutter build windows --release
-      - name: Package
+      - name: Package (portable zip)
         shell: pwsh
         run: |
           Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath MusicMe-Windows.zip
-          Get-Item MusicMe-Windows.zip | Select-Object Name, Length
+      - name: Installer (Inno Setup)
+        env:
+          MSYS2_ARG_CONV_EXCL: '*'   # keep Git Bash from rewriting the /D switches as paths
+        run: |
+          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          if [ ! -f "$ISCC" ]; then choco install innosetup -y --no-progress; fi
+          "$ISCC" "/DAppVersion=1.0.${{ github.run_number }}" \
+            "/DSourceDir=$(pwd -W)\\build\\windows\\x64\\runner\\Release" \
+            "/DOutDir=$(pwd -W)" \
+            windows/installer/music_me.iss
+          ls -l MusicMe-Windows-Setup.exe MusicMe-Windows.zip
       - uses: actions/upload-artifact@v4
-        with: { name: MusicMe-Windows, path: MusicMe-Windows.zip, if-no-files-found: error }
+        with:
+          name: MusicMe-Windows
+          path: |
+            MusicMe-Windows-Setup.exe
+            MusicMe-Windows.zip
+          if-no-files-found: error
 
   linux:
     runs-on: ubuntu-latest
@@ -116,7 +131,7 @@ jobs:
       # Keep the website's download links in step with the file names built above.
       - name: Landing page links match the files we publish
         run: |
-          for f in MusicMe-macOS.zip MusicMe-Windows.zip MusicMe-Linux.tar.gz; do
+          for f in MusicMe-macOS.zip MusicMe-Windows-Setup.exe MusicMe-Windows.zip MusicMe-Linux.tar.gz; do
             grep -q "releases/latest/download/$f" site/index.html || { echo "site/index.html has no link for $f"; exit 1; }
           done
           grep -q 'href="app/"' site/index.html
@@ -142,7 +157,7 @@ jobs:
       - name: Publish release
         run: |
           ls -l dl
-          gh release create "${{ steps.v.outputs.tag }}" dl/MusicMe-macOS.zip dl/MusicMe-Windows.zip dl/MusicMe-Linux.tar.gz \
+          gh release create "${{ steps.v.outputs.tag }}" dl/MusicMe-macOS.zip dl/MusicMe-Windows-Setup.exe dl/MusicMe-Windows.zip dl/MusicMe-Linux.tar.gz \
             --target "${{ github.sha }}" --latest \
             --title "Music Me 1.0.${{ github.run_number }}" \
             --notes "Automatic build of commit ${GITHUB_SHA::7}."
@@ -154,7 +169,7 @@ jobs:
       - name: Every download link answers
         run: |
           sleep 5
-          for f in MusicMe-macOS.zip MusicMe-Windows.zip MusicMe-Linux.tar.gz; do
+          for f in MusicMe-macOS.zip MusicMe-Windows-Setup.exe MusicMe-Windows.zip MusicMe-Linux.tar.gz; do
             u="https://github.com/${{ github.repository }}/releases/latest/download/$f"
             for i in 1 2 3; do
               code=$(curl -sIL -o /dev/null -w '%{http_code}' "$u") && [ "$code" = 200 ] && break

@@ -12,7 +12,7 @@ Website & downloads: https://ranasheikh11.github.io/music-me/
 
 | Job | Result |
 |---|---|
-| macos / windows / linux | builds the desktop app → `MusicMe-macOS.zip`, `MusicMe-Windows.zip`, `MusicMe-Linux.tar.gz` |
+| macos / windows / linux | builds the desktop app → `MusicMe-macOS.zip`, `MusicMe-Windows-Setup.exe` (Inno Setup installer, script in `windows/installer/`), `MusicMe-Windows.zip` (portable), `MusicMe-Linux.tar.gz` |
 | web | analyze + tests, then `flutter build web` |
 | release | publishes GitHub Release `v1.0.<run number>` (latest) with the three files, keeps the 5 newest, then checks each download link returns 200 |
 | pages | publishes `site/` (landing page) at the root and the web app at `/app/` on GitHub Pages |
