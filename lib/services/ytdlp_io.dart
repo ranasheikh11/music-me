@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' show Abi;
+import 'dart:typed_data';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
@@ -10,6 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import '../data/models/track.dart';
+import 'ytdlp_state.dart';
 
 /// Runs yt-dlp on the user's own computer, so YouTube sees their home connection
 /// (a server's data-center IP gets the "confirm you're not a bot" wall; this doesn't).
@@ -29,12 +31,21 @@ class YtDlp {
   /// Human-readable state for Settings: preparing / ready / error text.
   final ValueNotifier<String> status = ValueNotifier('Not started');
 
+  /// Structured progress for the first-run screen.
+  final ValueNotifier<EngineState> state = ValueNotifier(const EngineState(EngineStage.idle));
+
+  void _set(EngineStage stage, String text, {double? progress, String? error}) {
+    status.value = text;
+    state.value = EngineState(stage, progress: progress, error: error);
+  }
+
   Future<String>? _ready;
 
   /// Resolves to the path of a working yt-dlp executable (downloads it on first use).
   Future<String> ensure() => _ready ??= _prepare().catchError((Object e) {
         _ready = null;
-        status.value = 'Problem: ${e.toString().replaceFirst('Exception: ', '')}';
+        final msg = e.toString().replaceFirst('Exception: ', '');
+        _set(EngineStage.error, 'Problem: $msg', error: msg);
         throw e;
       });
 
@@ -64,13 +75,13 @@ class YtDlp {
   }
 
   Future<String> _prepare() async {
-    status.value = 'Checking…';
+    _set(EngineStage.checking, 'Checking…');
     final dir = await _dir();
     var exe = _findExe(dir);
     final fresh = exe != null && DateTime.now().difference(exe.statSync().modified) < _refreshAfter;
     if (!fresh) {
       try {
-        status.value = 'Downloading yt-dlp (one time, ~55 MB)…';
+        _set(EngineStage.downloading, 'Downloading yt-dlp (one time, ~55 MB)…', progress: 0);
         exe = await _download(dir);
       } catch (e) {
         if (exe == null) rethrow; // keep using the older copy if the refresh fails
@@ -78,29 +89,58 @@ class YtDlp {
     }
     // The first launch of a new executable is slow on macOS (system check, ~15s).
     // Pay that now, in the background, instead of when the user presses play.
-    status.value = 'Warming up…';
+    _set(EngineStage.warming, 'Warming up…');
     await _run(exe.path, ['--version'], const Duration(seconds: 90));
     final v = (await _run(exe.path, ['--version'], const Duration(seconds: 30))).trim();
-    status.value = 'Ready (yt-dlp $v)';
+    _set(EngineStage.ready, 'Ready (yt-dlp $v)');
     return exe.path;
   }
 
-  Future<File> _download(Directory dir) async {
-    final zip = await http.get(Uri.parse('$_base/$_asset')).timeout(const Duration(minutes: 8));
-    if (zip.statusCode != 200) throw Exception('download failed (${zip.statusCode})');
+  /// Downloads [u], reporting 0..1 progress. A stalled connection (no data for 45 s) fails.
+  Future<Uint8List> _fetch(Uri u, {void Function(double?)? onProgress}) async {
+    final client = http.Client();
+    try {
+      final res = await client.send(http.Request('GET', u)).timeout(const Duration(seconds: 30));
+      if (res.statusCode != 200) throw Exception('download failed (${res.statusCode})');
+      final total = res.contentLength;
+      final buf = BytesBuilder(copy: false);
+      var got = 0;
+      var lastTick = 0;
+      await for (final chunk in res.stream.timeout(const Duration(seconds: 45))) {
+        buf.add(chunk);
+        got += chunk.length;
+        final now = DateTime.now().millisecondsSinceEpoch;
+        if (now - lastTick > 120) {
+          lastTick = now;
+          onProgress?.call(total != null && total > 0 ? (got / total).clamp(0.0, 1.0) : null);
+        }
+      }
+      onProgress?.call(1);
+      return buf.takeBytes();
+    } finally {
+      client.close();
+    }
+  }
 
+  Future<File> _download(Directory dir) async {
+    final zipBytes = await _fetch(Uri.parse('$_base/$_asset'), onProgress: (p) {
+      _set(EngineStage.downloading, 'Downloading music engine… ${p == null ? '' : '${(p * 100).round()}%'}', progress: p);
+    }).timeout(const Duration(minutes: 10));
+
+    _set(EngineStage.verifying, 'Checking the download…');
     final sums = await http.get(Uri.parse('$_base/SHA2-256SUMS')).timeout(const Duration(seconds: 30));
     if (sums.statusCode != 200) throw Exception("couldn't fetch checksums (${sums.statusCode})");
     final line = const LineSplitter().convert(sums.body).firstWhere((l) => l.trim().endsWith(' $_asset'), orElse: () => '');
     final want = line.split(RegExp(r'\s+')).first;
-    if (want.isEmpty || sha256.convert(zip.bodyBytes).toString() != want) {
+    if (want.isEmpty || sha256.convert(zipBytes).toString() != want) {
       throw Exception('checksum mismatch, refusing to run the download');
     }
 
+    _set(EngineStage.unpacking, 'Unpacking…');
     final tmp = Directory('${dir.path}.tmp');
     if (tmp.existsSync()) tmp.deleteSync(recursive: true);
     tmp.createSync(recursive: true);
-    for (final f in ZipDecoder().decodeBytes(zip.bodyBytes)) {
+    for (final f in ZipDecoder().decodeBytes(zipBytes)) {
       final out = '${tmp.path}${Platform.pathSeparator}${f.name}';
       if (f.isFile) {
         File(out)

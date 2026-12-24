@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('app boots with greeting and navigation', (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'engine_setup_ack_v1': true});
     final prefs = await SharedPreferences.getInstance();
     tester.view.physicalSize = const Size(420, 900);
     tester.view.devicePixelRatio = 1;
