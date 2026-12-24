@@ -48,6 +48,10 @@ endfunction()
 
 # Flutter library and tool build rules.
 set(FLUTTER_MANAGED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/flutter")
+# The tray plugin uses an API newer libayatana-appindicator marks deprecated, and
+# plugins build with -Werror. Silence that one warning so the build doesn't stop.
+add_compile_options(-Wno-deprecated-declarations)
+
 add_subdirectory(${FLUTTER_MANAGED_DIR})
 
 # System-level dependencies.

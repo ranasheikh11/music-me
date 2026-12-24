@@ -83,7 +83,11 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
       - run: flutter pub get
-      - run: flutter build linux --release
+      - name: Build
+        env:
+          CFLAGS: -Wno-deprecated-declarations
+          CXXFLAGS: -Wno-deprecated-declarations
+        run: flutter build linux --release
       - name: Package
         run: |
           cp -r build/linux/x64/release/bundle music_me_app
