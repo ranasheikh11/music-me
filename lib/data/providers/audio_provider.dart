@@ -119,6 +119,22 @@ class YtDlpProvider implements AudioProvider {
   }
 }
 
+/// Turns a raw yt-dlp / download failure into something a person can act on.
+String friendlyEngineError(Object e) {
+  final m = e.toString().replaceFirst('Exception: ', '').replaceFirst('TimeoutException: ', '');
+  final l = m.toLowerCase();
+  if (l.contains('not a bot') || l.contains('sign in to confirm')) {
+    return 'YouTube is asking this connection to prove it is not a bot. Try another network (turn off any VPN) and play again.';
+  }
+  if (l.contains('socketexception') || l.contains('failed host lookup') || l.contains('download failed') || l.contains('clientexception') || l.contains('timed out') || l.contains('future not completed')) {
+    return "Couldn't reach the internet to set up the music engine. Check your connection, then open Settings → Music engine → Try again.";
+  }
+  if (l.contains('operation not permitted') || l.contains('permission denied')) {
+    return "macOS stopped the music engine from running. In Terminal run: xattr -dr com.apple.quarantine \"/Applications/Music Me.app\" then reopen the app.";
+  }
+  return 'Music engine problem: $m';
+}
+
 class ResolveException implements Exception {
   ResolveException(this.message);
   final String message;
@@ -139,22 +155,27 @@ class ResolverChain {
     final hit = _cache[track.id];
     if (hit != null && DateTime.now().difference(hit.at) < _ttl) return hit.uri;
 
+    String? why; // the most useful reason, shown if every source fails
     for (final p in providers) {
+      // The on-device engine may still be downloading on a first launch: give it
+      // the time it needs instead of giving up after 20 seconds.
+      final wait = p is YtDlpProvider ? const Duration(minutes: 4) : const Duration(seconds: 20);
       for (var attempt = 0; attempt < 2; attempt++) {
         try {
-          final uri = await p.resolve(track).timeout(const Duration(seconds: 20));
+          final uri = await p.resolve(track).timeout(wait);
           if (uri != null) {
             _cache[track.id] = (uri: uri, at: DateTime.now());
             return uri;
           }
           break; // provider has nothing for this track → next provider
-        } catch (_) {
+        } catch (e) {
+          if (p is YtDlpProvider) why = friendlyEngineError(e);
           await Future<void>.delayed(Duration(milliseconds: 400 * (1 << attempt)));
         }
       }
     }
     throw ResolveException(kIsWeb && track.streamUrl == null
         ? 'This song needs the desktop app or the resolver backend — browsers block YouTube.'
-        : 'Source temporarily unavailable. Try again in a moment.');
+        : (why ?? 'Source temporarily unavailable. Try again in a moment.'));
   }
 }

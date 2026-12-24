@@ -86,7 +86,7 @@ class YtDlp {
   }
 
   Future<File> _download(Directory dir) async {
-    final zip = await http.get(Uri.parse('$_base/$_asset')).timeout(const Duration(minutes: 3));
+    final zip = await http.get(Uri.parse('$_base/$_asset')).timeout(const Duration(minutes: 8));
     if (zip.statusCode != 200) throw Exception('download failed (${zip.statusCode})');
 
     final sums = await http.get(Uri.parse('$_base/SHA2-256SUMS')).timeout(const Duration(seconds: 30));
