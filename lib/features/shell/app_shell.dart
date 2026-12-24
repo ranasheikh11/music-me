@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/utils/format.dart';
@@ -137,12 +136,11 @@ class _Logo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final mark = DecoratedBox(
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: context.tokens.cardBorder)),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10),
-        child: SvgPicture.asset(dark ? 'assets/logo/music_me_logo_dark.svg' : 'assets/logo/music_me_logo_light.svg', width: 36, height: 36),
+        child: Image.asset('assets/icons/app_icon.png', width: 36, height: 36, cacheWidth: 108, filterQuality: FilterQuality.medium),
       ),
     );
     if (compact) return mark;

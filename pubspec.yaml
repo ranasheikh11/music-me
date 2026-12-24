@@ -79,6 +79,7 @@ flutter:
 
   assets:
     - assets/logo/
+    - assets/icons/app_icon.png
     - assets/tray.png
     - assets/tray_mac.png
 
