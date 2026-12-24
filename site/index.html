@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music Me — music that plays on your own computer</title>
+<meta name="description" content="Music Me is a free, sky-blue music player for Mac, Windows and Linux. Search any song, play it right away, and keep your playlists and favourites in sync.">
+<link rel="icon" href="icon.png">
+<style>
+:root{--sky:#0ea5e9;--ink:#0f2a43;--mute:#4d6a85;--blue:#1b78c2;--card:#ffffffcc;--line:#cfe4f5}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:linear-gradient(180deg,#dff0fc 0,#f4faff 520px,#fff 900px) no-repeat,#fff}
+a{color:var(--blue)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 22px}
+nav{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;color:var(--ink);text-decoration:none}
+.brand img{width:34px;height:34px}
+nav .links{display:flex;gap:22px;font-size:15px}
+nav .links a{color:var(--mute);text-decoration:none}
+nav .links a:hover{color:var(--ink)}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:46px 0 60px}
+h1{font-size:clamp(34px,5vw,54px);line-height:1.08;margin:0 0 16px;letter-spacing:-.02em}
+h1 span{color:var(--sky)}
+.lead{font-size:19px;color:var(--mute);max-width:30em;margin:0 0 26px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:999px;background:var(--blue);color:#fff;text-decoration:none;font-weight:600;border:1px solid var(--blue)}
+.btn:hover{background:#15649f}
+.btn.ghost{background:transparent;color:var(--blue)}
+.btn.ghost:hover{background:#e6f2fb}
+.cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.small{font-size:14px;color:var(--mute);margin-top:12px}
+.mock{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 30px 60px -30px #0e4f8433}
+.mock .row{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px}
+.mock .row:nth-child(2){background:#e6f2fb}
+.mock .art{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#7dd3fc,#0ea5e9);flex:none}
+.mock .row:nth-child(3) .art{background:linear-gradient(135deg,#bae6fd,#38bdf8)}
+.mock .row:nth-child(4) .art{background:linear-gradient(135deg,#e0f2fe,#7dd3fc)}
+.mock b{display:block;font-size:15px}.mock i{font-style:normal;font-size:13px;color:var(--mute)}
+.mock .bar{height:6px;border-radius:9px;background:#d6e9f8;margin:14px 10px 4px}
+.mock .bar::after{content:"";display:block;height:100%;width:38%;border-radius:9px;background:var(--sky)}
+section{padding:54px 0}
+h2{font-size:30px;margin:0 0 8px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 28px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.card h3{margin:0 0 6px;font-size:17px}.card p{margin:0;color:var(--mute);font-size:15px}
+.dl{grid-template-columns:repeat(3,1fr)}
+.dl .card{display:flex;flex-direction:column;gap:6px}
+.dl .card.me{border-color:var(--sky);box-shadow:0 0 0 3px #0ea5e933}
+.dl .os{font-size:20px;font-weight:700}
+.dl .meta{font-size:14px;color:var(--mute);min-height:2.7em}
+.dl .btn{margin-top:auto;justify-content:center}.dl .meta{margin-bottom:10px}
+.tag{align-self:flex-start;font-size:12px;font-weight:600;background:#e6f2fb;color:var(--blue);border-radius:999px;padding:2px 10px}
+.help{margin-top:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.help .card{font-size:14px;color:var(--mute)}
+.help h3{font-size:15px;color:var(--ink)}
+code{background:#e8f2fb;padding:1px 6px;border-radius:6px;font-size:13px;word-break:break-all}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:600}
+details p{color:var(--mute);margin:8px 0 0}
+footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--mute);font-size:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:820px){.hero{grid-template-columns:1fr}.grid,.dl,.help{grid-template-columns:1fr}nav .links{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#"><img src="logo.svg" alt="">Music Me</a>
+    <div class="links"><a href="#features">Features</a><a href="#download">Download</a><a href="#faq">FAQ</a><a href="https://github.com/ranasheikh11/music-me">GitHub</a></div>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <h1>Your music, <span>one search</span> away.</h1>
+      <p class="lead">A calm, sky-blue music player for your desktop. Search any song, press play, and keep your playlists and favourites with you on every device.</p>
+      <div class="cta">
+        <a class="btn" id="hero-dl" href="#download">Download</a>
+        <a class="btn ghost" href="#features">See what it does</a>
+      </div>
+      <p class="small" id="hero-note">Free · Mac, Windows and Linux</p>
+    </div>
+    <div class="mock" aria-hidden="true">
+      <div class="row"><div class="art"></div><div><b>Made for you</b><i>Based on what you searched</i></div></div>
+      <div class="row"><div class="art"></div><div><b>Now playing</b><i>Your favourite song</i></div></div>
+      <div class="row"><div class="art"></div><div><b>Chill</b><i>Playlist · 45 songs</i></div></div>
+      <div class="row"><div class="art"></div><div><b>Bangla hits</b><i>Trending today</i></div></div>
+      <div class="bar"></div>
+    </div>
+  </header>
+
+  <section id="features">
+    <h2>Made to stay out of your way</h2>
+    <p class="sub">Everything you need to find and play music, nothing you don't.</p>
+    <div class="grid">
+      <div class="card"><h3>Plays on your computer</h3><p>Songs are found and played right on your device, so it keeps working without any server of ours in the middle.</p></div>
+      <div class="card"><h3>Search albums, artists, playlists</h3><p>Filter by songs, albums, playlists or artists, then play a whole collection with one click.</p></div>
+      <div class="card"><h3>Picks songs for you</h3><p>The home page learns from what you search and listen to, and suggests more of what you like.</p></div>
+      <div class="card"><h3>Playlists &amp; favourites</h3><p>Heart a song, add it to a playlist, and find it again later. Import playlists from Spotify too.</p></div>
+      <div class="card"><h3>Sync between devices</h3><p>Turn on sync to keep your recents, playlists and favourites the same everywhere. Only the list is saved, never the songs.</p></div>
+      <div class="card"><h3>Small when you want it</h3><p>Mini player, global keyboard shortcuts, sleep timer, lyrics, light and dark themes.</p></div>
+    </div>
+  </section>
+
+  <section id="download">
+    <h2>Download Music Me</h2>
+    <p class="sub" id="version-line">Always the newest version.</p>
+    <div class="grid dl">
+      <div class="card" data-os="mac">
+        <span class="tag" style="display:none">Your computer</span>
+        <div class="os">macOS</div>
+        <div class="meta">Apple-chip or Intel Mac, macOS 12 or newer.</div>
+        <a class="btn" data-asset="MusicMe-macOS.zip" href="https://github.com/ranasheikh11/music-me/releases/latest/download/MusicMe-macOS.zip">Download .zip</a>
+      </div>
+      <div class="card" data-os="win">
+        <span class="tag" style="display:none">Your computer</span>
+        <div class="os">Windows</div>
+        <div class="meta">Windows 10 or 11, 64-bit.</div>
+        <a class="btn" data-asset="MusicMe-Windows.zip" href="https://github.com/ranasheikh11/music-me/releases/latest/download/MusicMe-Windows.zip">Download .zip</a>
+      </div>
+      <div class="card" data-os="linux">
+        <span class="tag" style="display:none">Your computer</span>
+        <div class="os">Linux</div>
+        <div class="meta">64-bit (x86_64). Needs <code>libmpv</code>.</div>
+        <a class="btn" data-asset="MusicMe-Linux.tar.gz" href="https://github.com/ranasheikh11/music-me/releases/latest/download/MusicMe-Linux.tar.gz">Download .tar.gz</a>
+      </div>
+    </div>
+    <div class="help">
+      <div class="card"><h3>On a Mac</h3>Unzip, drag <b>Music Me</b> to Applications. The first time, macOS may say it can't verify the app (it isn't signed with a paid Apple account). Open <b>System Settings → Privacy &amp; Security</b> and press <b>Open Anyway</b>.</div>
+      <div class="card"><h3>On Windows</h3>Unzip the folder anywhere and run <b>music_me.exe</b>. If Windows SmartScreen warns you, choose <b>More info → Run anyway</b>.</div>
+      <div class="card"><h3>On Linux</h3>Install the player library (<code>sudo apt install libmpv2</code> on Ubuntu/Debian), then <code>tar xzf MusicMe-Linux.tar.gz</code> and run <b>music_me</b> inside the folder.</div>
+    </div>
+    <p class="small">First launch: Music Me downloads its small music engine (about 55 MB) once, and needs a few seconds to get ready.
+       <br>Prefer the browser? <a href="app/">Open the web preview</a> — you can browse and search there, but playing songs needs the desktop app.</p>
+  </section>
+
+  <section id="faq">
+    <h2>Questions</h2>
+    <details><summary>Is it free?</summary><p>Yes. Music Me is free.</p></details>
+    <details><summary>Do I need an account?</summary><p>No. To use your library on more than one device, turn on Sync in Settings. It makes a secret code you type on the other device. There are no emails or passwords.</p></details>
+    <details><summary>What does Sync save?</summary><p>Your recents, playlists and favourites (song names and IDs). Never the audio. Only a fingerprint of your code is stored, so nobody can look your library up.</p></details>
+    <details><summary>Why can't it play in the browser?</summary><p>Browsers don't allow apps to fetch music directly from other sites. The desktop app does it on your computer instead, so the web version is a preview for browsing.</p></details>
+    <details><summary>How does it get updated?</summary><p>Every change we publish builds a fresh version here automatically. Download again to update; the music engine inside the app keeps itself up to date.</p></details>
+  </section>
+
+  <footer><span>© Music Me</span><span><a href="https://github.com/ranasheikh11/music-me">Source on GitHub</a> · <a href="https://github.com/ranasheikh11/music-me/releases">All versions</a></span></footer>
+</div>
+
+<script>
+(function(){
+  var REPO='ranasheikh11/music-me';
+  var ua=navigator.userAgent||'', p=(navigator.platform||'');
+  var os=/Win/i.test(p)||/Windows/i.test(ua)?'win':/Mac/i.test(p)&&!/iPhone|iPad/i.test(ua)?'mac':/Linux|X11/i.test(p)&&!/Android/i.test(ua)?'linux':'';
+  var names={mac:'macOS',win:'Windows',linux:'Linux'};
+  var card=os&&document.querySelector('.card[data-os="'+os+'"]');
+  var hero=document.getElementById('hero-dl');
+  if(card){
+    card.classList.add('me'); card.querySelector('.tag').style.display='';
+    var a=card.querySelector('[data-asset]');
+    hero.href=a.href; hero.textContent='Download for '+names[os];
+    document.getElementById('hero-note').textContent='Free · also for '+Object.keys(names).filter(function(k){return k!==os}).map(function(k){return names[k]}).join(' and ');
+  }
+  // Show the real version and point at the exact files of the newest release.
+  fetch('https://api.github.com/repos/'+REPO+'/releases/latest',{headers:{Accept:'application/vnd.github+json'}})
+    .then(function(r){return r.ok?r.json():null}).then(function(rel){
+      if(!rel) return;
+      var d=new Date(rel.published_at).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
+      document.getElementById('version-line').textContent='Latest: '+(rel.name||rel.tag_name)+' · '+d;
+      (rel.assets||[]).forEach(function(as){
+        var el=document.querySelector('[data-asset="'+as.name+'"]');
+        if(el) el.href=as.browser_download_url;
+      });
+      if(card){hero.href=card.querySelector('[data-asset]').href}
+    }).catch(function(){});
+})();
+</script>
+</body>
+</html>

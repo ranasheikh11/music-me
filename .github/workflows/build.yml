@@ -1,0 +1,178 @@
+# Every push to main: build Mac, Windows, Linux and web, publish a GitHub
+# Release with the desktop downloads, and update the website (landing page +
+# web app) on GitHub Pages.
+#
+# The repo uses SHA-256 git hashes, which actions/checkout can't clone, so each
+# job fetches the commit with plain git instead (see the "Get the code" steps).
+name: Build & release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['backend/**', '**.md']
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.50.1'
+  # Where the web build and the apps find the sync / Spotify server by default.
+  SERVER_URL: https://music-me.187-77-178-124.sslip.io
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - name: Get the code
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' '${{ github.token }}' | base64)" fetch --depth=1 origin "${{ github.sha }}"
+          git checkout --detach FETCH_HEAD
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter build macos --release
+      - name: Package
+        run: |
+          APP="build/macos/Build/Products/Release/Music Me.app"
+          codesign --force --deep --sign - "$APP"
+          lipo -archs "$APP/Contents/MacOS/Music Me"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" MusicMe-macOS.zip
+          ls -lh MusicMe-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: MusicMe-macOS, path: MusicMe-macOS.zip, if-no-files-found: error }
+
+  windows:
+    runs-on: windows-latest
+    defaults: { run: { shell: bash } }
+    steps:
+      - name: Get the code
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' '${{ github.token }}' | base64 -w0)" fetch --depth=1 origin "${{ github.sha }}"
+          git checkout --detach FETCH_HEAD
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter build windows --release
+      - name: Package
+        shell: pwsh
+        run: |
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath MusicMe-Windows.zip
+          Get-Item MusicMe-Windows.zip | Select-Object Name, Length
+      - uses: actions/upload-artifact@v4
+        with: { name: MusicMe-Windows, path: MusicMe-Windows.zip, if-no-files-found: error }
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' '${{ github.token }}' | base64 -w0)" fetch --depth=1 origin "${{ github.sha }}"
+          git checkout --detach FETCH_HEAD
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev mpv libayatana-appindicator3-dev
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter build linux --release
+      - name: Package
+        run: |
+          cp -r build/linux/x64/release/bundle music_me_app
+          tar -czf MusicMe-Linux.tar.gz music_me_app
+          ls -lh MusicMe-Linux.tar.gz
+      - uses: actions/upload-artifact@v4
+        with: { name: MusicMe-Linux, path: MusicMe-Linux.tar.gz, if-no-files-found: error }
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' '${{ github.token }}' | base64 -w0)" fetch --depth=1 origin "${{ github.sha }}"
+          git checkout --detach FETCH_HEAD
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build web --release --base-href /${{ github.event.repository.name }}/app/ --dart-define=BACKEND_URL=${{ env.SERVER_URL }}
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: build/web, if-no-files-found: error }
+      # Keep the website's download links in step with the file names built above.
+      - name: Landing page links match the files we publish
+        run: |
+          for f in MusicMe-macOS.zip MusicMe-Windows.zip MusicMe-Linux.tar.gz; do
+            grep -q "releases/latest/download/$f" site/index.html || { echo "site/index.html has no link for $f"; exit 1; }
+          done
+          grep -q 'href="app/"' site/index.html
+      - uses: actions/upload-artifact@v4
+        with: { name: site, path: site, if-no-files-found: error }
+
+  release:
+    needs: [macos, windows, linux, web]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dl
+          pattern: MusicMe-*
+          merge-multiple: true
+      - id: v
+        run: |
+          echo "tag=v1.0.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+      - name: Publish release
+        run: |
+          ls -l dl
+          gh release create "${{ steps.v.outputs.tag }}" dl/MusicMe-macOS.zip dl/MusicMe-Windows.zip dl/MusicMe-Linux.tar.gz \
+            --target "${{ github.sha }}" --latest \
+            --title "Music Me 1.0.${{ github.run_number }}" \
+            --notes "Automatic build of commit ${GITHUB_SHA::7}."
+      - name: Keep only the 5 newest releases
+        run: |
+          gh release list --limit 100 --json tagName --jq '.[5:][].tagName' | while read -r t; do
+            gh release delete "$t" --cleanup-tag --yes || true
+          done
+      - name: Every download link answers
+        run: |
+          sleep 5
+          for f in MusicMe-macOS.zip MusicMe-Windows.zip MusicMe-Linux.tar.gz; do
+            u="https://github.com/${{ github.repository }}/releases/latest/download/$f"
+            for i in 1 2 3; do
+              code=$(curl -sIL -o /dev/null -w '%{http_code}' "$u") && [ "$code" = 200 ] && break
+              sleep 5
+            done
+            echo "$code  $u"
+            [ "$code" = 200 ] || exit 1
+          done
+
+  pages:
+    needs: [release]
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: out }
+      - uses: actions/download-artifact@v4
+        with: { name: web, path: out/app }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: out }
+      - id: deploy
+        uses: actions/deploy-pages@v4

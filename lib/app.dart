@@ -4,10 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'core/theme/app_theme.dart';
 import 'features/shell/app_shell.dart';
 import 'services/desktop.dart';
+import 'services/selftest.dart';
 import 'services/shortcuts.dart';
 import 'services/web_pip.dart';
 import 'state/library_controller.dart';
 import 'state/nav.dart';
+import 'state/providers.dart';
+import 'state/sync.dart';
 import 'widgets/hud.dart';
 
 class MusicMeApp extends ConsumerWidget {
@@ -18,6 +21,9 @@ class MusicMeApp extends ConsumerWidget {
     ref.read(desktopProvider); // tray + mini window
     ref.read(webPipProvider); // media session + PiP (web)
     ref.read(shortcutsProvider); // global keyboard shortcuts
+    ref.read(ytdlpWarmupProvider); // fetch + warm up yt-dlp in the background
+    ref.read(selftestProvider); // no-op unless built with MUSIC_ME_SELFTEST
+    ref.read(syncProvider); // library sync (only active once turned on in Settings)
     return MaterialApp(
       title: 'Music Me',
       navigatorKey: rootNavigatorKey,

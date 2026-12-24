@@ -51,6 +51,9 @@ dependencies:
   media_kit_libs_windows_audio: ^1.0.9
   media_kit_libs_linux: ^1.2.1
   flutter_svg: ^2.0.10
+  path_provider: ^2.1.7
+  crypto: ^3.0.8
+  archive: ^4.8.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

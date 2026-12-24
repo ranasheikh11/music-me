@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
+import '../../services/ytdlp.dart';
 import '../models/collection.dart';
 import '../models/track.dart';
 import 'matcher.dart';
@@ -90,11 +91,31 @@ class YouTubeProvider implements AudioProvider {
     return pick.url;
   }
 
+  /// Best YouTube video id for a song that only has title/artist (e.g. imported lists).
+  Future<String?> matchId(Track wanted) => _match(wanted);
+
   Future<String?> _match(Track wanted) async {
     final results = await search('${wanted.artist} ${wanted.title} audio');
     if (results.isEmpty) return null;
     results.sort((a, b) => scoreCandidate(wanted, b).compareTo(scoreCandidate(wanted, a)));
     return results.first.youtubeId;
+  }
+}
+
+/// Audio via yt-dlp running on this computer (see services/ytdlp.dart).
+class YtDlpProvider implements AudioProvider {
+  YtDlpProvider(this.matcher);
+  final YouTubeProvider matcher;
+
+  @override
+  String get name => 'yt-dlp (this device)';
+
+  @override
+  Future<Uri?> resolve(Track track) async {
+    if (!YtDlp.supported) return null;
+    final id = track.youtubeId ?? await matcher.matchId(track);
+    if (id == null) return null;
+    return YtDlp.instance.audioUrl(id);
   }
 }
 

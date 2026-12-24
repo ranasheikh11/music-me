@@ -8,6 +8,7 @@ import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 
 import 'app.dart';
 import 'services/desktop.dart';
+import 'services/sandbox_migration.dart';
 import 'state/providers.dart';
 
 Future<void> main() async {
@@ -20,5 +21,6 @@ Future<void> main() async {
   JustAudioMediaKit.ensureInitialized(macOS: true);
   await initDesktopWindow();
   final prefs = await SharedPreferences.getInstance();
+  await migrateFromSandbox(prefs);
   runApp(ProviderScope(overrides: [prefsProvider.overrideWithValue(prefs)], child: const MusicMeApp()));
 }

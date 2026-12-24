@@ -22,6 +22,9 @@ class LibraryState {
 class LibraryController extends Notifier<LibraryState> {
   static const _key = 'library_v1';
 
+  /// Called after every change the user makes (not for data pulled from the server).
+  void Function()? onUserChange;
+
   @override
   LibraryState build() {
     final raw = ref.read(prefsProvider).getString(_key);
@@ -40,16 +43,51 @@ class LibraryController extends Notifier<LibraryState> {
     }
   }
 
+  Map<String, dynamic> _toMap(LibraryState s) => {
+        'liked': s.liked.map((t) => t.toJson()).toList(),
+        'history': s.history.map((t) => t.toJson()).toList(),
+        'playlists': s.playlists.map((p) => p.toJson()).toList(),
+      };
+
+  LibraryState _fromMap(Map<String, dynamic> j) {
+    List<Track> tracks(String k) => (j[k] as List? ?? []).map((e) => Track.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+    return LibraryState(
+      liked: tracks('liked'),
+      history: tracks('history'),
+      playlists: (j['playlists'] as List? ?? []).map((e) => Playlist.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
+    );
+  }
+
+  void _persist(LibraryState s) => ref.read(prefsProvider).setString(_key, jsonEncode(_toMap(s)));
+
   void _set(LibraryState s) {
     state = s;
-    ref.read(prefsProvider).setString(
-          _key,
-          jsonEncode({
-            'liked': s.liked.map((t) => t.toJson()).toList(),
-            'history': s.history.map((t) => t.toJson()).toList(),
-            'playlists': s.playlists.map((p) => p.toJson()).toList(),
-          }),
-        );
+    _persist(s);
+    onUserChange?.call();
+  }
+
+  /// What gets uploaded when sync is on.
+  Map<String, dynamic> toSyncMap() => _toMap(state);
+
+  bool get isEmpty => state.liked.isEmpty && state.history.isEmpty && state.playlists.isEmpty;
+
+  /// Take the server's copy as-is (nothing here was changed locally).
+  void applyRemote(Map<String, dynamic> j) {
+    final s = _fromMap(j);
+    state = s;
+    _persist(s);
+  }
+
+  /// Combine this device's library with the server's, losing nothing.
+  void mergeRemote(Map<String, dynamic> j) {
+    final r = _fromMap(j);
+    List<Track> union(List<Track> mine, List<Track> theirs) => [...mine, ...theirs.where((t) => !mine.any((m) => m.id == t.id))];
+    final ids = state.playlists.map((p) => p.id).toSet();
+    _set(LibraryState(
+      liked: union(state.liked, r.liked),
+      history: union(state.history, r.history).take(50).toList(),
+      playlists: [...state.playlists, ...r.playlists.where((p) => !ids.contains(p.id))],
+    ));
   }
 
   void toggleLike(Track t) {
