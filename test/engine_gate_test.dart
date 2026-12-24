@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_me/core/theme/app_theme.dart';
 import 'package:music_me/features/setup/engine_gate.dart';
 import 'package:music_me/services/ytdlp.dart';
 import 'package:music_me/state/providers.dart';
@@ -14,7 +15,7 @@ Future<SharedPreferences> _prefs([Map<String, Object> v = const {}]) async {
 
 Widget _app(SharedPreferences p) => ProviderScope(
       overrides: [prefsProvider.overrideWithValue(p)],
-      child: const MaterialApp(home: EngineGate(child: Scaffold(body: Text('the app')))),
+      child: MaterialApp(theme: buildTheme(Brightness.light), home: const EngineGate(child: Scaffold(body: Text('the app')))),
     );
 
 void main() {
@@ -41,16 +42,15 @@ void main() {
     expect(p.getBool('engine_setup_ack_v1'), isTrue);
   });
 
-  testWidgets('a failed setup explains itself and can be skipped without being remembered', (t) async {
+  testWidgets('a failed setup explains itself and offers only Try again; the app stays hidden', (t) async {
     final p = await _prefs();
     await t.pumpWidget(_app(p));
     st.value = const EngineState(EngineStage.error, error: 'download failed (503)');
     await t.pump();
     expect(find.text("Couldn't finish setting up"), findsOneWidget);
-    expect(find.text('Try again'), findsWidgets);
-    await t.tap(find.text('Skip for now'));
-    await t.pump();
-    expect(find.text("Couldn't finish setting up"), findsNothing);
+    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Skip for now'), findsNothing);
+    expect(find.text('Keep going in the background'), findsNothing);
     expect(p.getBool('engine_setup_ack_v1'), isNull);
   });
 
